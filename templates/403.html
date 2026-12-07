@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Access denied · VehiCare{% endblock %}
+{% block content %}
+<div class="empty">
+  <h1>403</h1>
+  <h2>{% if csrf %}This form has expired{% else %}You do not have access to that page{% endif %}</h2>
+  <p>{% if csrf %}For your safety the request was blocked. Go back, reload the page, and try again.{% else %}Your account does not have permission to open this page.{% endif %}</p>
+  {% if user.is_authenticated %}
+    <a class="btn" href="{% url 'dashboard:home' %}">Back to my dashboard</a>
+  {% else %}
+    <a class="btn" href="{% url 'accounts:login' %}">Log in</a>
+  {% endif %}
+</div>
+{% endblock %}

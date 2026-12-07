@@ -5,7 +5,8 @@ from decouple import Csv, config
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = config('SECRET_KEY')
-DEBUG = config('DEBUG', default=True, cast=bool)
+# DEBUG is controlled from .env and is OFF unless .env turns it on.
+DEBUG = config('DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]'] + config('ALLOWED_HOSTS', default='', cast=Csv())
 
 INSTALLED_APPS = [
@@ -61,7 +62,7 @@ DATABASES = {
         'PASSWORD': config('DB_PASSWORD'),
         'HOST': config('DB_HOST'),
         'PORT': config('DB_PORT', default='5432'),
-        'OPTIONS': {'sslmode': 'require'},
+        'OPTIONS': {'sslmode': config('DB_SSLMODE', default='require')},
     }
 }
 
@@ -85,6 +86,14 @@ MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Hardening: send cookies only over HTTPS when the site is deployed with HTTPS (set in .env).
+SESSION_COOKIE_SECURE = config('SECURE_COOKIES', default=False, cast=bool)
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
+CSRF_FAILURE_VIEW = 'dashboard.views.csrf_failure'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
 
 LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'dashboard:home'

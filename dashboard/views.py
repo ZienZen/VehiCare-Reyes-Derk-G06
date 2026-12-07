@@ -48,6 +48,11 @@ def owner_dashboard(request):
     return render(request, 'dashboard/owner_dashboard.html', context)
 
 
+def csrf_failure(request, reason=''):
+    """Friendly page instead of Django's default when a CSRF token is missing or expired."""
+    return render(request, '403.html', {'csrf': True}, status=403)
+
+
 def landing(request):
     """Public home page; signed-in users go straight to their dashboard."""
     if request.user.is_authenticated:

@@ -3,7 +3,7 @@ from django.utils import timezone
 
 from vehicles.models import Vehicle
 
-from .models import MaintenanceRecord, MaintenanceType, Reminder, add_months
+from .models import MAX_ODOMETER_KM, MaintenanceRecord, MaintenanceType, Reminder, add_months
 
 REMIND_CHOICES = [
     ('', 'No reminder'),
@@ -29,7 +29,12 @@ class MaintenanceRecordForm(forms.ModelForm):
     odometer_km = forms.IntegerField(
         label='Odometer (km)',
         min_value=0,
-        error_messages={'min_value': 'Odometer cannot be negative.', 'invalid': 'Enter a whole number.'},
+        max_value=MAX_ODOMETER_KM,
+        error_messages={
+            'min_value': 'Odometer cannot be negative.',
+            'max_value': f'Odometer cannot be more than {MAX_ODOMETER_KM:,} km.',
+            'invalid': 'Enter a whole number.',
+        },
         widget=forms.NumberInput(attrs={'placeholder': 'e.g. 48210', 'inputmode': 'numeric'}),
     )
     cost = forms.DecimalField(
@@ -81,6 +86,12 @@ class MaintenanceRecordForm(forms.ModelForm):
         cleaned = super().clean()
         service_date = cleaned.get('service_date')
         months = cleaned.get('remind_after_months')
+        vehicle = cleaned.get('vehicle')
+        if service_date and vehicle and service_date.year < vehicle.year - 1:
+            self.add_error(
+                'service_date',
+                f'This vehicle is a {vehicle.year} model, so a service in {service_date.year} is not possible.',
+            )
         if service_date and months:
             due = add_months(service_date, months)
             existing = None

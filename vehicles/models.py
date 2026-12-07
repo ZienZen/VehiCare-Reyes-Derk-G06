@@ -1,5 +1,8 @@
 from django.conf import settings
+from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
+
+MIN_YEAR = 1900
 
 
 class Vehicle(models.Model):
@@ -15,8 +18,16 @@ class Vehicle(models.Model):
     vehicle_type = models.CharField(max_length=12, choices=VehicleType.choices)
     brand = models.CharField(max_length=60)
     model = models.CharField(max_length=60)
-    year = models.PositiveSmallIntegerField()
-    plate_number = models.CharField(max_length=15)
+    year = models.PositiveSmallIntegerField(validators=[MinValueValidator(MIN_YEAR)])
+    plate_number = models.CharField(
+        max_length=15,
+        validators=[
+            RegexValidator(
+                r'^[A-Za-z0-9][A-Za-z0-9 \-]{1,14}$',
+                'Use 2 to 15 characters: letters, numbers, spaces, or hyphens only.',
+            )
+        ],
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -25,6 +36,7 @@ class Vehicle(models.Model):
         constraints = [
             # BR-08: an owner cannot save two vehicles with the same plate number.
             models.UniqueConstraint(fields=['user', 'plate_number'], name='unique_plate_per_owner'),
+            models.CheckConstraint(condition=models.Q(year__gte=MIN_YEAR), name='vehicle_year_min_1900'),
         ]
 
     def __str__(self):

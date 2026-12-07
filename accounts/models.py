@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.db import models
 
+from .validators import contact_number_validator, validate_photo
+
 
 class UserProfile(models.Model):
     class Role(models.TextChoices):
@@ -11,8 +13,10 @@ class UserProfile(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile'
     )
     full_name = models.CharField(max_length=150)
-    contact_number = models.CharField(max_length=20, blank=True)
-    profile_photo = models.ImageField(upload_to='profile_photos/', blank=True, null=True)
+    contact_number = models.CharField(max_length=20, blank=True, validators=[contact_number_validator])
+    profile_photo = models.ImageField(
+        upload_to='profile_photos/', blank=True, null=True, validators=[validate_photo]
+    )
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.VEHICLE_OWNER)
 
     def __str__(self):

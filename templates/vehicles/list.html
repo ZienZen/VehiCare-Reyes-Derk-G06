@@ -48,7 +48,8 @@
         </tbody>
       </table>
     </div>
-    <p class="help">Showing {{ vehicles|length }} of {{ total }} vehicle{{ total|pluralize }}.</p>
+    {% include '_pagination.html' %}
+    <p class="help">Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }} vehicle{{ page_obj.paginator.count|pluralize }}.</p>
   {% else %}
     <div class="empty">
       <h2>No matches</h2>

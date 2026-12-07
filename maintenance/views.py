@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
 from accounts.models import UserProfile
+from vehicare.utils import paginate
 from vehicles.models import Vehicle
 
 from .forms import MaintenanceRecordForm
@@ -42,8 +43,11 @@ def record_list(request):
         records = records.filter(vehicle_id=vehicle_id)
     if type_id.isdigit():
         records = records.filter(maintenance_type_id=type_id)
+    page_obj, query_string = paginate(request, records)
     context = {
-        'records': records,
+        'records': page_obj,
+        'page_obj': page_obj,
+        'query_string': query_string,
         'total': all_mine.count(),
         'vehicles': Vehicle.objects.filter(user=request.user),
         'types': MaintenanceType.objects.all(),
@@ -163,4 +167,6 @@ def admin_record_list(request):
             | Q(vehicle__user__username__icontains=q)
             | Q(vehicle__user__profile__full_name__icontains=q)
         )
-    return render(request, 'maintenance/admin_list.html', {'records': records, 'q': q})
+    page_obj, query_string = paginate(request, records)
+    context = {'records': page_obj, 'page_obj': page_obj, 'query_string': query_string, 'q': q}
+    return render(request, 'maintenance/admin_list.html', context)

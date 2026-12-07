@@ -1,10 +1,11 @@
 from django.contrib import messages
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.decorators import role_required
 from accounts.models import UserProfile
+from vehicare.utils import paginate
 
 from .forms import VehicleForm
 from .models import Vehicle
@@ -30,8 +31,11 @@ def vehicle_list(request):
         )
     if vtype in Vehicle.VehicleType.values:
         vehicles = vehicles.filter(vehicle_type=vtype)
+    page_obj, query_string = paginate(request, vehicles)
     context = {
-        'vehicles': vehicles,
+        'vehicles': page_obj,
+        'page_obj': page_obj,
+        'query_string': query_string,
         'total': all_mine.count(),
         'q': q,
         'vtype': vtype,
@@ -48,7 +52,8 @@ def vehicle_create(request):
             vehicle = form.save(commit=False)
             vehicle.user = request.user
             try:
-                vehicle.save()
+                with transaction.atomic():
+                    vehicle.save()
             except IntegrityError:
                 form.add_error('plate_number', 'You already saved a vehicle with this plate number.')
             else:
@@ -74,7 +79,8 @@ def vehicle_update(request, pk):
         form = VehicleForm(request.POST, instance=vehicle, user=request.user)
         if form.is_valid():
             try:
-                form.save()
+                with transaction.atomic():
+                    form.save()
             except IntegrityError:
                 form.add_error('plate_number', 'You already saved a vehicle with this plate number.')
             else:
@@ -106,7 +112,7 @@ def vehicle_delete(request, pk):
 @role_required(ADMIN)
 def admin_vehicle_list(request):
     """Read-only overview of every vehicle for monitoring; admins cannot edit owners' data."""
-    vehicles = Vehicle.objects.select_related('user', 'user__profile')
+    vehicles = Vehicle.objects.select_related('user', 'user__profile').order_by('brand', 'model', 'pk')
     q = request.GET.get('q', '').strip()
     if q:
         vehicles = vehicles.filter(
@@ -116,4 +122,6 @@ def admin_vehicle_list(request):
             | Q(user__username__icontains=q)
             | Q(user__profile__full_name__icontains=q)
         )
-    return render(request, 'vehicles/admin_list.html', {'vehicles': vehicles, 'q': q})
+    page_obj, query_string = paginate(request, vehicles)
+    context = {'vehicles': page_obj, 'page_obj': page_obj, 'query_string': query_string, 'q': q}
+    return render(request, 'vehicles/admin_list.html', context)

@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
 from accounts.models import UserProfile
+from vehicare.utils import paginate, positive_int
 from vehicles.models import Vehicle
 
 from .forms import MaintenanceRecordForm
@@ -36,19 +37,22 @@ def _saved_message(record, reminder, verb):
 def record_list(request):
     all_mine = MaintenanceRecord.objects.filter(vehicle__user=request.user)
     records = all_mine.select_related('vehicle', 'maintenance_type', 'reminder')
-    vehicle_id = request.GET.get('vehicle', '')
-    type_id = request.GET.get('type', '')
-    if vehicle_id.isdigit():
-        records = records.filter(vehicle_id=vehicle_id)
-    if type_id.isdigit():
-        records = records.filter(maintenance_type_id=type_id)
+    vehicle_pk = positive_int(request.GET.get('vehicle', ''))
+    type_pk = positive_int(request.GET.get('type', ''))
+    if vehicle_pk:
+        records = records.filter(vehicle_id=vehicle_pk)
+    if type_pk:
+        records = records.filter(maintenance_type_id=type_pk)
+    page_obj, query_string = paginate(request, records)
     context = {
-        'records': records,
+        'records': page_obj,
+        'page_obj': page_obj,
+        'query_string': query_string,
         'total': all_mine.count(),
         'vehicles': Vehicle.objects.filter(user=request.user),
         'types': MaintenanceType.objects.all(),
-        'vehicle_id': vehicle_id,
-        'type_id': type_id,
+        'vehicle_id': str(vehicle_pk or ''),
+        'type_id': str(type_pk or ''),
     }
     return render(request, 'maintenance/list.html', context)
 
@@ -70,12 +74,12 @@ def record_create(request):
         messages.error(request, 'Please fix the errors below.')
     else:
         initial = {}
-        vehicle_id = request.GET.get('vehicle', '')
-        type_id = request.GET.get('type', '')
-        if vehicle_id.isdigit() and Vehicle.objects.filter(pk=vehicle_id, user=request.user).exists():
-            initial['vehicle'] = vehicle_id
-        if type_id.isdigit() and MaintenanceType.objects.filter(pk=type_id).exists():
-            initial['maintenance_type'] = type_id
+        vehicle_pk = positive_int(request.GET.get('vehicle', ''))
+        type_pk = positive_int(request.GET.get('type', ''))
+        if vehicle_pk and Vehicle.objects.filter(pk=vehicle_pk, user=request.user).exists():
+            initial['vehicle'] = vehicle_pk
+        if type_pk and MaintenanceType.objects.filter(pk=type_pk).exists():
+            initial['maintenance_type'] = type_pk
         form = MaintenanceRecordForm(user=request.user, initial=initial)
     return render(
         request,
@@ -163,4 +167,6 @@ def admin_record_list(request):
             | Q(vehicle__user__username__icontains=q)
             | Q(vehicle__user__profile__full_name__icontains=q)
         )
-    return render(request, 'maintenance/admin_list.html', {'records': records, 'q': q})
+    page_obj, query_string = paginate(request, records)
+    context = {'records': page_obj, 'page_obj': page_obj, 'query_string': query_string, 'q': q}
+    return render(request, 'maintenance/admin_list.html', context)

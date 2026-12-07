@@ -27,7 +27,8 @@
     </tbody>
   </table>
 </div>
-<p class="help">{{ vehicles|length }} vehicle{{ vehicles|length|pluralize }} shown.</p>
+{% include '_pagination.html' %}
+<p class="help">Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }} vehicle{{ page_obj.paginator.count|pluralize }}.</p>
 {% else %}
 <div class="empty">
   <h2>{% if q %}No matches{% else %}No vehicles saved yet{% endif %}</h2>

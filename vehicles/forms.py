@@ -1,13 +1,11 @@
 import re
-from datetime import date
 
 from django import forms
-from django.db import IntegrityError  # noqa: F401  (used by views)
+from django.utils import timezone
 
-from .models import Vehicle
+from .models import MIN_YEAR, Vehicle
 
 PLATE_RE = re.compile(r'^[A-Z0-9][A-Z0-9 \-]{1,14}$')
-MIN_YEAR = 1900
 
 
 class VehicleForm(forms.ModelForm):
@@ -45,7 +43,7 @@ class VehicleForm(forms.ModelForm):
 
     def clean_year(self):
         year = self.cleaned_data['year']
-        latest = date.today().year + 1  # allow next year's models
+        latest = timezone.localdate().year + 1  # allow next year's models
         if year < MIN_YEAR or year > latest:
             raise forms.ValidationError(f'Enter a year between {MIN_YEAR} and {latest}.')
         return year

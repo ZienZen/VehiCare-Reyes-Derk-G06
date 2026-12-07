@@ -1,7 +1,7 @@
 import calendar
 from datetime import date, timedelta
 
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -9,6 +9,7 @@ from django.utils import timezone
 from vehicles.models import Vehicle
 
 DUE_SOON_DAYS = 30  # BR-13: reminders due within 30 days are highlighted
+MAX_ODOMETER_KM = 2_000_000
 
 
 def add_months(start, months):
@@ -40,17 +41,24 @@ class MaintenanceRecord(models.Model):
         MaintenanceType, on_delete=models.PROTECT, related_name='records'
     )
     service_date = models.DateField()
-    odometer_km = models.PositiveIntegerField()
+    odometer_km = models.PositiveIntegerField(validators=[MaxValueValidator(MAX_ODOMETER_KM)])
     cost = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)]
     )
-    remind_after_months = models.PositiveSmallIntegerField(null=True, blank=True)
+    remind_after_months = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(60)]
+    )
     notes = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['-service_date', '-id']
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(cost__isnull=True) | Q(cost__gte=0), name='record_cost_not_negative'
+            ),
+        ]
 
     def __str__(self):
         return f'{self.maintenance_type} on {self.service_date} ({self.vehicle.plate_number})'

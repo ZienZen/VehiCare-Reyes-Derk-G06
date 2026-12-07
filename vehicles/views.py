@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -52,7 +52,8 @@ def vehicle_create(request):
             vehicle = form.save(commit=False)
             vehicle.user = request.user
             try:
-                vehicle.save()
+                with transaction.atomic():
+                    vehicle.save()
             except IntegrityError:
                 form.add_error('plate_number', 'You already saved a vehicle with this plate number.')
             else:
@@ -78,7 +79,8 @@ def vehicle_update(request, pk):
         form = VehicleForm(request.POST, instance=vehicle, user=request.user)
         if form.is_valid():
             try:
-                form.save()
+                with transaction.atomic():
+                    form.save()
             except IntegrityError:
                 form.add_error('plate_number', 'You already saved a vehicle with this plate number.')
             else:

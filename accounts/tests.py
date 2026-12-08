@@ -114,3 +114,20 @@ class ErrorPageTests(TestCase):
     def test_500_page_renders_without_any_context(self):
         html = render_to_string('500.html')
         self.assertIn('Something went wrong', html)
+
+
+class SeedDemoTests(TestCase):
+    def test_seed_demo_creates_one_account_per_role_and_is_repeatable(self):
+        from django.core.management import call_command
+
+        from maintenance.models import MaintenanceRecord, Reminder
+        from vehicles.models import Vehicle
+
+        call_command('seed_demo', verbosity=0)
+        call_command('seed_demo', verbosity=0)  # running twice must not duplicate anything
+        self.assertEqual(UserProfile.objects.get(user__username='demo_admin').role, UserProfile.Role.ADMIN)
+        self.assertEqual(UserProfile.objects.get(user__username='demo_owner').role, UserProfile.Role.VEHICLE_OWNER)
+        self.assertEqual(Vehicle.objects.count(), 3)
+        self.assertEqual(MaintenanceRecord.objects.count(), 4)
+        self.assertGreaterEqual(Reminder.objects.count(), 1)
+        self.assertTrue(self.client.login(username='demo_owner', password='VehiCare-Demo-2026'))
